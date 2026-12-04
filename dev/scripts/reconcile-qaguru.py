@@ -67,6 +67,11 @@ ATTR_KEEP = (
     "saml_force_name_id_format",
     "pkce.code.challenge.method",
     "post.logout.redirect.uris",
+    "oauth2.device.authorization.grant.enabled",
+    "oauth2.device.code.lifespan",
+    "oauth2.device.polling.interval",
+    "access.token.lifespan",
+    "use.refresh.tokens",
 )
 
 # Class A/B from ADR 017 + later Atlassian windows. learn is a client, product parked.
@@ -332,6 +337,8 @@ def realm_flags(realm: dict[str, Any]) -> dict[str, Any]:
         "webAuthnPolicyPasswordlessPasskeysEnabled",
         "webAuthnPolicyPasswordlessRpId",
         "webAuthnPolicyPasswordlessUserVerificationRequirement",
+        "revokeRefreshToken",
+        "refreshTokenMaxReuse",
     )
     return {k: realm.get(k) for k in keys}
 

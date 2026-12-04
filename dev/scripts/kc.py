@@ -107,8 +107,8 @@ def put(env: dict[str, str], token: str, path: str, body: Any) -> Any:
     return _request(f"{base_url(env)}{path}", method="PUT", token=token, body=body)
 
 
-def delete(env: dict[str, str], token: str, path: str) -> Any:
-    return _request(f"{base_url(env)}{path}", method="DELETE", token=token)
+def delete(env: dict[str, str], token: str, path: str, body: Any = None) -> Any:
+    return _request(f"{base_url(env)}{path}", method="DELETE", token=token, body=body)
 
 
 DROP_FROM_REALM_PUT = ("clients", "users", "groups", "identityProviders", "components", "authenticationFlows")

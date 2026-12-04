@@ -46,6 +46,19 @@ def secrets_in_realm_file() -> list[str]:
     return leaks
 
 
+def overlong_client_fields() -> list[str]:
+    """Keycloak stores ClientEntity fixed strings as varchar(255)."""
+    realm = json.loads(REALM_FILE.read_text(encoding="utf-8"))
+    out: list[str] = []
+    for client in realm.get("clients") or []:
+        cid = client.get("clientId") or "<missing>"
+        for key in ("clientId", "name", "description", "rootUrl", "baseUrl", "adminUrl"):
+            value = client.get(key)
+            if isinstance(value, str) and len(value) > 255:
+                out.append(f"{cid}.{key}={len(value)}")
+    return out
+
+
 def main() -> None:
     env = kc.load_env()
     token = kc.admin_token(env)
@@ -69,6 +82,8 @@ def main() -> None:
         realm.get("ssoSessionMaxLifespanRememberMe") == 1209600,
         str(realm.get("ssoSessionMaxLifespanRememberMe")),
     )
+    check("refresh token rotation enabled", realm.get("revokeRefreshToken") is True, str(realm.get("revokeRefreshToken")))
+    check("refresh token max reuse is zero", realm.get("refreshTokenMaxReuse") == 0, str(realm.get("refreshTokenMaxReuse")))
 
     # Passkey + обязательный fallback (ADR 017 п. 8).
     check("passkeys enabled", realm.get("webAuthnPolicyPasswordlessPasskeysEnabled") is True)
@@ -177,6 +192,49 @@ def main() -> None:
     else:
         check("selenoid token SA is view-only", False, "run ensure-selenoid-token-client.py")
 
+    device = clients.get("qa-automation-device") or {}
+    device_attrs = device.get("attributes") or {}
+    check("qa-automation-device exists", bool(device), "run ensure-qa-automation-device-client.py")
+    check(
+        "qa-automation-device is public device-only",
+        device.get("publicClient") is True
+        and device.get("standardFlowEnabled") is False
+        and device.get("implicitFlowEnabled") is False
+        and device.get("directAccessGrantsEnabled") is False
+        and device.get("serviceAccountsEnabled") is False
+        and device.get("fullScopeAllowed") is False
+        and not device.get("secret"),
+    )
+    check(
+        "qa-automation-device grant and lifetimes",
+        device_attrs.get("oauth2.device.authorization.grant.enabled") == "true"
+        and device_attrs.get("oauth2.device.code.lifespan") == "600"
+        and device_attrs.get("oauth2.device.polling.interval") == "5"
+        and device_attrs.get("access.token.lifespan") == "60"
+        and device_attrs.get("use.refresh.tokens") == "true",
+    )
+    check(
+        "qa-automation-device has only roles scope",
+        sorted(device.get("defaultClientScopes") or []) == ["roles"] and not (device.get("optionalClientScopes") or []),
+        ",".join(sorted(device.get("defaultClientScopes") or [])),
+    )
+    device_mappers = json.dumps(device.get("protocolMappers") or [], ensure_ascii=False).lower()
+    check("selenoidToken is not in device JWT", "selenoidtoken" not in device_mappers)
+    account_client = clients.get("account") or {}
+    if device.get("id") and account_client.get("id"):
+        account_scope = (
+            kc.get(
+                env,
+                token,
+                f"/admin/realms/{kc.REALM}/clients/{device['id']}/scope-mappings/clients/{account_client['id']}",
+            )
+            or []
+        )
+        scope_names = sorted(r.get("name") or "" for r in account_scope)
+        check("qa-automation-device account scope is view-profile only", scope_names == ["view-profile"], ",".join(scope_names))
+    else:
+        check("qa-automation-device account scope is view-profile only", False, "client missing")
+
     # GitHub — brokering, не прямая интеграция в каждом сервисе (ADR 017 п. 7).
     idps = {i["alias"]: i for i in kc.get(env, token, f"/admin/realms/{kc.REALM}/identity-provider/instances")}
     github = idps.get("github", {})
@@ -236,6 +294,8 @@ def main() -> None:
     # Realm as code: в git не должно быть ни одного секрета.
     leaks = secrets_in_realm_file()
     check("no secrets in the tracked realm file", not leaks, ", ".join(leaks))
+    overlong = overlong_client_fields()
+    check("client fixed strings fit varchar(255)", not overlong, ", ".join(overlong))
 
     # Selenoid personal token — User Profile, Account Console. Ферма в этом окне не трогается.
     profile = kc.get(env, token, f"/admin/realms/{kc.REALM}/users/profile") or {}

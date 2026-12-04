@@ -17,6 +17,8 @@
   "ssoSessionMaxLifespan": 604800,
   "ssoSessionIdleTimeoutRememberMe": 604800,
   "ssoSessionMaxLifespanRememberMe": 1209600,
+  "revokeRefreshToken": true,
+  "refreshTokenMaxReuse": 0,
   "bruteForceProtected": true,
   "permanentLockout": false,
   "maxFailureWaitSeconds": 900,
@@ -101,6 +103,15 @@
       }
     }
   ],
+
+  "clientScopeMappings": {
+    "account": [
+      {
+        "client": "qa-automation-device",
+        "roles": ["view-profile"]
+      }
+    ]
+  },
 
   "clients": [
     {
@@ -445,7 +456,7 @@
     {
       "clientId": "oauth2-proxy",
       "name": "oauth2-proxy — class B edge (Selenoid UI)",
-      "description": "Класс B, OIDC + nginx auth_request. Один клиент на edge; cookie host-only на selenoid.qa.guru, не родительский .qa.guru. Prometheus в P3 оставлен loopback — второго vhost нет. Группы: только /staff. Break-glass — htpasswd oauth2-proxy, не студенческий selenoid.htpasswd.",
+      "description": "Класс B, OIDC + nginx auth_request. Один клиент на edge; cookie host-only на selenoid.qa.guru, не родительский .qa.guru. Prometheus loopback. Группы: только /staff. Break-glass — htpasswd oauth2-proxy, не selenoid.htpasswd.",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
@@ -581,6 +592,32 @@
           }
         }
       ]
+    },
+    {
+      "clientId": "qa-automation-device",
+      "name": "QA automation — device flow",
+      "description": "Public least-privilege client for user-approved automation. Device Authorization Grant only; read own profile through Account API. No secret, redirect login, or service account.",
+      "enabled": true,
+      "protocol": "openid-connect",
+      "publicClient": true,
+      "consentRequired": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "fullScopeAllowed": false,
+      "frontchannelLogout": false,
+      "redirectUris": [],
+      "webOrigins": [],
+      "attributes": {
+        "oauth2.device.authorization.grant.enabled": "true",
+        "oauth2.device.code.lifespan": "600",
+        "oauth2.device.polling.interval": "5",
+        "access.token.lifespan": "60",
+        "use.refresh.tokens": "true"
+      },
+      "defaultClientScopes": ["roles"],
+      "optionalClientScopes": []
     },
     {
       "clientId": "svc-provisioning",
