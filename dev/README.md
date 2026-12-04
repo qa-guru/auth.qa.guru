@@ -28,6 +28,9 @@ node scripts/account-selenoid-token-check.mjs          # поле видно и 
 python scripts/learn.py seed-env                       # P9: секрет клиента learn + break-glass (дописывает .env)
 python scripts/learn.py apply-client                   # P9: клиент learn на живом realm, без down -v
 python scripts/ensure-autotests-ai-client.py       # dest cloud: клиент autotests-ai, не learn
+python scripts/ensure-qa-automation-device-client.py # public device-flow client для QA automation
+python scripts/apply-refresh-token-rotation.py       # realm-wide rotation: отдельный осознанный rollout
+node scripts/device-selenoid-token-check.mjs         # device flow → Account API → rotation/revocation
 python ../../../../../scripts/stands/ensure.py learn-oidc-stub  # P9 smoke RS :3040
 python scripts/learn.py login-check                    # staff / mentor / student видят разное
 python scripts/verify-realm.py                         # приёмка по ADR 017
@@ -123,6 +126,8 @@ node scripts/account-selenoid-token-check.mjs --prod  # staff-pilot, не svasen
 ```
 
 SSOT — [`realm/user-profile-selenoid-token.json`](realm/user-profile-selenoid-token.json). `unmanagedAttributePolicy` не задаём. Ферму, nginx и htpasswd скрипт не трогает.
+
+Machine-readable доступ пользователя к **своему** `selenoidToken` — public device-flow client `qa-automation-device`; операционная инструкция, threat model и rollback — [`qa-automation-device.md`](qa-automation-device.md). Общий service account для automation не используем.
 
 ## Что осталось за границей окна
 
