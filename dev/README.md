@@ -129,6 +129,17 @@ SSOT — [`realm/user-profile-selenoid-token.json`](realm/user-profile-selenoid-
 
 Machine-readable доступ пользователя к **своему** `selenoidToken` — public device-flow client `qa-automation-device`; операционная инструкция, threat model и rollback — [`qa-automation-device.md`](qa-automation-device.md). Общий service account для automation не используем.
 
+## Production role CRUD acceptance
+
+Для регрессии после realm-wide изменений есть отдельный mutation-safe runner [`scripts/prod-role-crud-check.py`](scripts/prod-role-crud-check.py). Он проверяет не только login, а реальные права pilot-ролей на временных объектах: Jenkins job/build/artifact, GitLab project/file, Jira task/comment, Confluence page/comment, Grafana dashboard permissions, Sonar scan artifact и Allure project/launch.
+
+```bash
+python scripts/prod-role-crud-check.py --roles staff,mentor,student
+python scripts/prod-role-crud-check.py --service jenkins --roles student
+```
+
+Runner ходит в production и создаёт только уникальные temporary objects с cleanup. GitLab проверяется через короткоживущий impersonation token конкретного pilot user, который revoke-ается в `finally`; Sonar scan token тоже revoke-ается. Пароли, cookies, PATs и token values не печатаются. Для Sonar нужен локальный `sonar-scanner` на PATH. Не запускать как безопасный read-only smoke: это осознанный production mutation acceptance с cleanup.
+
 ## Что осталось за границей окна
 
 Прод-конфиг любого сервиса, DNS, заказ VM (**P2**), LDAP, Jira / Confluence, Vault, `/signup` Jenkins. Клиенты `grafana` / `jenkins` / `gitlab` / `testops` / `sonar` здесь — **заготовки** с прод-URL редиректов и стендовыми секретами; `oauth2-proxy` включён в P3 (Selenoid UI). Настоящие секреты — на VM, не в git.
