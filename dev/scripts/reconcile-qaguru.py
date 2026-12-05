@@ -179,7 +179,7 @@ LOGIN_CHECKS = (
         [
             sys.executable,
             str(Path(__file__).resolve().parents[4] / "selenoid-qa-guru-home/selenoid-qa-guru/deploy/edge.py"),
-            "login-check",
+            "verify",
         ],
     ),
 )

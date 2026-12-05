@@ -1,6 +1,6 @@
 # Живая матрица Keycloak `qaguru` × `*.qa.guru`
 
-**Снято:** 2026-12-05T15:29:58Z · realm [auth.qa.guru](https://auth.qa.guru) · пилоты `staff-pilot, mentor-pilot, student-pilot`, не `svasenkov`.
+**Снято:** 2026-12-05T19:13:32Z · realm [auth.qa.guru](https://auth.qa.guru) · пилоты `staff-pilot, mentor-pilot, student-pilot`, не `svasenkov`.
 
 Не LDAP. Не P9 (клиент `learn` есть, продукт не спавнили). Секреты не в git и не в этом файле.
 
@@ -102,13 +102,13 @@
 | Сервис | exit | пилоты в выводе | заметка |
 |--------|------|-----------------|--------|
 | jenkins | 0 | staff-pilot, mentor-pilot, student-pilot |  |
-| gitlab | 1 | staff-pilot, student-pilot |  |
+| gitlab | 0 | staff-pilot, student-pilot |  |
 | grafana | 0 | staff-pilot, mentor-pilot, student-pilot |  |
 | sonar | 0 | staff-pilot, student-pilot |  |
 | jira | 0 | staff-pilot, mentor-pilot, student-pilot |  |
 | confluence | 0 | staff-pilot, mentor-pilot, student-pilot |  |
 | allure | 0 | staff-pilot, mentor-pilot, student-pilot |  |
-| selenoid | 2 | — |  |
+| selenoid | 0 | — |  |
 
 ## Вне этого окна
 
