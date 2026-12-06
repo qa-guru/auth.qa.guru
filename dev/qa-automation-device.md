@@ -2,7 +2,7 @@
 
 Цель: пользователь получает **только свой** `selenoidToken` через Keycloak Account REST API, без SSO password в automation, без cookies и без scraping Account Console.
 
-Клиент: **`qa-automation-device`**. Это public OIDC client: secret отсутствует, Standard/Direct/Implicit flow выключены, service account выключен, разрешён только OAuth 2.0 Device Authorization Grant. Access token живёт 60 секунд и не содержит `selenoidToken` в JWT. Через scope mapping клиент получает только `account:view-profile`; `manage-account`, admin roles и Admin API ему не нужны.
+Клиент: **`qa-automation-device`**. Это public OIDC client: secret отсутствует, Standard/Direct/Implicit flow выключены, service account выключен, разрешён только OAuth 2.0 Device Authorization Grant. Access token живёт 60 секунд и не содержит `selenoidToken` в JWT. Через scope mapping клиент получает только `account:view-profile`; `manage-account`, admin roles и Admin API ему не нужны. Для self-service token broker клиент также публикует в OIDC `profile` и собственные group memberships пользователя (`groups`) — не чужие данные и не `selenoidToken`.
 
 ## Bootstrap: одно интерактивное подтверждение
 

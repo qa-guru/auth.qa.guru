@@ -596,7 +596,7 @@
     {
       "clientId": "qa-automation-device",
       "name": "QA automation — device flow",
-      "description": "Public least-privilege client for user-approved automation. Device Authorization Grant only; read own profile through Account API. No secret, redirect login, or service account.",
+      "description": "Public device-flow client for user-approved automation. Reads own profile; exposes own username and groups for token broker. No secret, redirects, service account, or selenoidToken in JWT.",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": true,
@@ -616,8 +616,25 @@
         "access.token.lifespan": "60",
         "use.refresh.tokens": "true"
       },
-      "defaultClientScopes": ["roles"],
-      "optionalClientScopes": []
+      "defaultClientScopes": ["profile", "roles"],
+      "optionalClientScopes": [],
+      "protocolMappers": [
+        {
+          "name": "groups",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-group-membership-mapper",
+          "consentRequired": false,
+          "config": {
+            "full.path": "true",
+            "claim.name": "groups",
+            "id.token.claim": "true",
+            "access.token.claim": "true",
+            "introspection.token.claim": "true",
+            "userinfo.token.claim": "true",
+            "multivalued": "true"
+          }
+        }
+      ]
     },
     {
       "clientId": "svc-provisioning",

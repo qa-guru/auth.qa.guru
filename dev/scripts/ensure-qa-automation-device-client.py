@@ -90,8 +90,8 @@ def validate_wanted(client: dict[str, Any]) -> None:
     for key, value in DEVICE_ATTRIBUTES.items():
         if attrs.get(key) != value:
             problems.append(f"attributes.{key} must be {value!r}")
-    if sorted(client.get("defaultClientScopes") or []) != ["roles"]:
-        problems.append("defaultClientScopes must be exactly ['roles']")
+    if sorted(client.get("defaultClientScopes") or []) != ["profile", "roles"]:
+        problems.append("defaultClientScopes must be exactly ['profile', 'roles']")
     if client.get("optionalClientScopes") not in ([], None):
         problems.append("optionalClientScopes must be empty")
     mapper_text = json.dumps(client.get("protocolMappers") or [], ensure_ascii=False).lower()
@@ -119,6 +119,70 @@ def scoped_account_roles(env: dict[str, str], token: str, device_uuid: str, acco
         )
         or []
     )
+
+
+def wanted_groups_mapper(wanted: dict[str, Any]) -> dict[str, Any]:
+    for mapper in wanted.get("protocolMappers") or []:
+        if mapper.get("name") == "groups" and mapper.get("protocolMapper") == "oidc-group-membership-mapper":
+            return copy.deepcopy(mapper)
+    raise SystemExit("groups protocol mapper missing from realm representation")
+
+
+def mapper_models(env: dict[str, str], token: str, client_uuid: str) -> list[dict[str, Any]]:
+    return kc.get(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/protocol-mappers/models") or []
+
+
+def ensure_default_scopes(env: dict[str, str], token: str, client_uuid: str, wanted: dict[str, Any], *, write: bool) -> dict[str, Any]:
+    desired_names = sorted(wanted.get("defaultClientScopes") or [])
+    all_scopes = kc.get(env, token, f"/admin/realms/{kc.REALM}/client-scopes") or []
+    by_name = {scope.get("name"): scope.get("id") for scope in all_scopes}
+    missing = [name for name in desired_names if name not in by_name]
+    if missing:
+        raise SystemExit(f"client scopes missing from realm: {', '.join(missing)}")
+    current_rows = kc.get(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/default-client-scopes") or []
+    current_names = sorted(scope.get("name") for scope in current_rows if scope.get("name"))
+    added: list[str] = []
+    removed: list[str] = []
+    if write:
+        for name in desired_names:
+            if name not in current_names:
+                kc.put(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/default-client-scopes/{by_name[name]}", {})
+                added.append(name)
+        for row in current_rows:
+            name = row.get("name")
+            if name and name not in desired_names and row.get("id"):
+                kc.delete(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/default-client-scopes/{row['id']}")
+                removed.append(name)
+    after_rows = kc.get(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/default-client-scopes") or []
+    after_names = sorted(scope.get("name") for scope in after_rows if scope.get("name"))
+    return {"before": current_names, "after": after_names, "added": added, "removed": removed, "ok": after_names == desired_names}
+
+
+def ensure_groups_mapper(env: dict[str, str], token: str, client_uuid: str, wanted: dict[str, Any], *, write: bool) -> dict[str, Any]:
+    desired = wanted_groups_mapper(wanted)
+    desired.pop("id", None)
+    rows = mapper_models(env, token, client_uuid)
+    existing = next((m for m in rows if m.get("name") == "groups"), None)
+    action = "absent"
+    if existing:
+        comparable_existing = copy.deepcopy(existing)
+        comparable_existing.pop("id", None)
+        drift = any(comparable_existing.get(key) != value for key, value in desired.items())
+        action = "ok" if not drift else "drifted"
+        if write and drift:
+            payload = copy.deepcopy(desired)
+            payload["id"] = existing["id"]
+            kc.put(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/protocol-mappers/models/{existing['id']}", payload)
+            action = "updated"
+    elif write:
+        kc.post(env, token, f"/admin/realms/{kc.REALM}/clients/{client_uuid}/protocol-mappers/models", desired)
+        action = "created"
+    after = mapper_models(env, token, client_uuid) if write else rows
+    current = next((m for m in after if m.get("name") == "groups"), None)
+    comparable_current = copy.deepcopy(current or {})
+    comparable_current.pop("id", None)
+    ok = bool(current) and all(comparable_current.get(key) == value for key, value in desired.items())
+    return {"action": action, "ok": ok}
 
 
 def ensure_account_scope(env: dict[str, str], token: str, device_uuid: str, account_uuid: str, *, write: bool) -> dict[str, Any]:
@@ -170,7 +234,7 @@ def client_problems(live: dict[str, Any], *, enabled: bool) -> list[str]:
     for key, value in DEVICE_ATTRIBUTES.items():
         if attrs.get(key) != value:
             problems.append(f"attributes.{key} drifted")
-    if sorted(live.get("defaultClientScopes") or []) != ["roles"]:
+    if sorted(live.get("defaultClientScopes") or []) != ["profile", "roles"]:
         problems.append("defaultClientScopes drifted")
     if live.get("optionalClientScopes") not in ([], None):
         problems.append("optionalClientScopes is not empty")
@@ -259,11 +323,17 @@ def converge(*, prod: bool, write: bool, enabled: bool, revoke_sessions: bool = 
         action = "verified"
 
     uuid = live["id"]
+    default_scopes = ensure_default_scopes(env, token, uuid, wanted, write=write)
     scope = ensure_account_scope(env, token, uuid, account["id"], write=write)
+    groups_mapper = ensure_groups_mapper(env, token, uuid, wanted, write=write)
     live = kc.get(env, token, f"/admin/realms/{kc.REALM}/clients/{uuid}")
     problems = client_problems(live, enabled=enabled)
     if not scope["ok"]:
         problems.append("account scope mapping is not exactly [view-profile]")
+    if not default_scopes["ok"]:
+        problems.append("default client scopes missing or drifted")
+    if not groups_mapper["ok"]:
+        problems.append("groups protocol mapper missing or drifted")
     revoked = revoke_client_sessions(env, token, uuid) if revoke_sessions else 0
     return {
         "action": action,
@@ -272,6 +342,8 @@ def converge(*, prod: bool, write: bool, enabled: bool, revoke_sessions: bool = 
         "scope": scope,
         "problems": problems,
         "sessions_revoked": revoked,
+        "groups_mapper": groups_mapper,
+        "default_scopes": default_scopes,
         "uuid": uuid,
     }
 
@@ -310,6 +382,8 @@ def main(argv: list[str] | None = None) -> int:
         "accountScopeRoles": (result.get("scope") or {}).get("roles"),
         "scopeRolesAdded": (result.get("scope") or {}).get("added"),
         "scopeRolesRemoved": (result.get("scope") or {}).get("removed"),
+        "groupsMapper": (result.get("groups_mapper") or {}).get("action"),
+        "defaultClientScopes": (result.get("default_scopes") or {}).get("after"),
         "sessionsRevoked": result.get("sessions_revoked") or 0,
         "problems": problems,
     }
