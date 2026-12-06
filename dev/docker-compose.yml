@@ -39,6 +39,9 @@ services:
       KC_DB_USERNAME: ${POSTGRES_USER:-keycloak}
       KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
       KC_HEALTH_ENABLED: "true"
+      # Fixed issuer host: broker containers reach the stand through host.docker.internal,
+      # while tokens must remain iss=http://localhost:8543 (dynamic Host breaks userinfo).
+      KC_HOSTNAME: ${KC_HOSTNAME:-http://localhost:8543}
       # Realm JSON keeps ${...} placeholders instead of secrets; these fill them at import.
       JAVA_OPTS_APPEND: -Dkeycloak.migration.replace-placeholders=true
       KC_WEBAUTHN_RP_ID: ${KC_WEBAUTHN_RP_ID:-localhost}
