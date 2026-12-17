@@ -83,7 +83,7 @@ def main() -> None:
         str(realm.get("ssoSessionMaxLifespanRememberMe")),
     )
     check("refresh token rotation enabled", realm.get("revokeRefreshToken") is True, str(realm.get("revokeRefreshToken")))
-    check("refresh token max reuse is zero", realm.get("refreshTokenMaxReuse") == 0, str(realm.get("refreshTokenMaxReuse")))
+    check("refresh token max reuse is bounded", realm.get("refreshTokenMaxReuse") == 10, str(realm.get("refreshTokenMaxReuse")))
 
     # Passkey + обязательный fallback (ADR 017 п. 8).
     check("passkeys enabled", realm.get("webAuthnPolicyPasswordlessPasskeysEnabled") is True)

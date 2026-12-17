@@ -29,7 +29,7 @@ python scripts/learn.py seed-env                       # P9: секрет кли
 python scripts/learn.py apply-client                   # P9: клиент learn на живом realm, без down -v
 python scripts/ensure-autotests-ai-client.py       # dest cloud: клиент autotests-ai, не learn
 python scripts/ensure-qa-automation-device-client.py # public device-flow client для QA automation
-python scripts/apply-refresh-token-rotation.py       # realm-wide rotation: отдельный осознанный rollout
+python scripts/apply-refresh-token-rotation.py       # realm-wide rotation + bounded reuse 10: отдельный осознанный rollout
 node scripts/device-selenoid-token-check.mjs         # device flow → Account API → rotation/revocation
 python ../../../../../scripts/stands/ensure.py learn-oidc-stub  # P9 smoke RS :3040
 python scripts/learn.py login-check                    # staff / mentor / student видят разное
@@ -112,7 +112,7 @@ python scripts/apply-session.py --prod          # https://auth.qa.guru
 python scripts/apply-session.py --prod --verify-only
 ```
 
-SSOT — поля `ssoSession*` в [`realm/qaguru-realm.json`](realm/qaguru-realm.json): idle 2 суток, max 7 суток; Remember Me 7 / 14. Access token не трогаем (5 мин).
+SSOT — поля `ssoSession*` в [`realm/qaguru-realm.json`](realm/qaguru-realm.json): idle 2 суток, max 7 суток; Remember Me 7 / 14. Access token не трогаем (5 мин). Refresh rotation включена; `refreshTokenMaxReuse=10` — bounded replay window для concurrent refresh в non-single-flight клиентах вроде Jenkins oic-auth, и не разрешение переиспользовать старый token в automation.
 
 ## User Profile: `selenoidToken`
 

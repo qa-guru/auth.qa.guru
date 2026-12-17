@@ -10,7 +10,7 @@ Production **Keycloak** IdP — [https://auth.qa.guru](https://auth.qa.guru)
 | Репозиторий | [qa-guru/auth.qa.guru](https://github.com/qa-guru/auth.qa.guru) |
 | Status | **P0–P9 ✓**. Живая сверка 2026-09-08 — [`dev/summaries/qaguru-live-matrix.md`](dev/summaries/qaguru-live-matrix.md). Приёмка — `staff-pilot` / `mentor-pilot` / `student-pilot`, не `svasenkov` |
 | Движок | Keycloak **26.7.3** (`start --optimized`, не start-dev; passkeys штатно с 26.4) |
-| Realm | `qaguru` — as code, [`dev/realm/qaguru-realm.json`](dev/realm/qaguru-realm.json). SSO: idle **2 суток**, max **7 суток**; Remember Me — 7 / 14. Access token 5 мин не удлиняем |
+| Realm | `qaguru` — as code, [`dev/realm/qaguru-realm.json`](dev/realm/qaguru-realm.json). SSO: idle **2 суток**, max **7 суток**; Remember Me — 7 / 14. Access token 5 мин не удлиняем; refresh rotation включена с bounded reuse **10** (non-single-flight clients) |
 | Стенд | [`dev/`](dev/README.md) — из корня монорепы `python scripts/stands/ensure.py auth-keycloak` → **:8543** |
 | Dest cloud | клиент **`autotests-ai`** (не `learn`). Secret `KC_CLIENT_SECRET_AUTOTESTS_AI` / Home `IDP_CLIENT_SECRET`, не `VITE_`. Redirect `/oauth/idp/callback`. [`dev/scripts/ensure-autotests-ai-client.py`](dev/scripts/ensure-autotests-ai-client.py) · `--prod` |
 | Хост | отдельная облачная VM Selectel `SL1.2-4096-32` ru-1c, IP `95.213.181.139` — **не** Box2 / Box3 / Box4 |

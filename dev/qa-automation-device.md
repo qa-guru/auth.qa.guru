@@ -44,7 +44,7 @@ Authorization: Bearer <redacted-access-token>
 
 - Рекомендуемое место: OS keychain. Допустимый минимум: файл вне репозитория, например `~/.config/qa-guru/qa-automation-device.json`, владелец-only `0600`.
 - Access token не хранить: он нужен только для немедленного вызова Account API.
-- Refresh token хранится вне git и никогда не печатается. После каждого refresh automation обязана **атомарно перезаписать** credential file новым refresh token, потому что rotation включена realm-wide (`revokeRefreshToken=true`, `refreshTokenMaxReuse=0`). Старый refresh token после успешного refresh невалиден.
+- Refresh token хранится вне git и никогда не печатается. После каждого refresh automation обязана **атомарно перезаписать** credential file новым refresh token, потому что rotation включена realm-wide (`revokeRefreshToken=true`, `refreshTokenMaxReuse=10`; bounded reuse нужен только как защита от concurrent refresh в non-single-flight клиентах вроде Jenkins oic-auth). Automation всё равно считает старый refresh token невалидным после успешного refresh.
 - Полностью non-interactive bootstrap без первого device approval не существует безопасно. Не заменять его общим service account: такой service account, читающий чужие user attributes, является credential-harvesting риском. Обновление по уже выданному refresh token non-interactive, пока жива пользовательская client session.
 
 Refresh call:
